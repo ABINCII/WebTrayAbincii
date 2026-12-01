@@ -74515,7 +74515,6 @@ return a / b;`;
           product.img ? "3D preview unavailable; showing product image." : "Showing placeholder image."
         );
         this.dispatchModelReady(product, false);
-        this.startRestaurantPreload();
         return;
       }
       this.setStatus("Loading 3D model...");
@@ -74544,7 +74543,6 @@ return a / b;`;
           this.dispatchModelReady(product, false);
         }
       }
-      this.startRestaurantPreload();
     }
     /* GLTF PREFAB CACHE */
     ensurePrefab(product) {

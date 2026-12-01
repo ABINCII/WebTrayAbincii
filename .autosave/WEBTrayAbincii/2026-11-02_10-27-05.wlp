@@ -40,7 +40,11 @@
             "sky": {
                 "enabled": true,
                 "material": "3"
-            }
+            },
+            "textureAtlasSize": [
+                8192,
+                8192
+            ]
         },
         "runtime": {
             "loadUncompressedImagesAsBitmap": false,
@@ -50,16 +54,17 @@
             "probeVolume": {
                 "enabled": false,
                 "scaling": [
-                    6.2074909,
-                    5.7373619,
-                    3.5628056
+                    0.0,
+                    0.0,
+                    0.0
                 ],
                 "translation": [
-                    -0.1391772,
-                    -0.1276911,
-                    0.9074745
+                    0.0,
+                    0.0,
+                    0.0
                 ],
-                "scenario": "1"
+                "scenario": "1",
+                "quality": "low"
             }
         }
     },
@@ -187,6 +192,10 @@
         "28": {
             "fileName": "textures/abaccc111.glb",
             "importerName": ""
+        },
+        "29": {
+            "fileName": "textures/676a7db610f9756f330579a5.glb",
+            "importerName": ""
         }
     },
     "images": {
@@ -254,6 +263,12 @@
             "link": {
                 "name": "wtrice.JPG",
                 "file": "static\\images\\wtrice.JPG"
+            }
+        },
+        "12": {
+            "link": {
+                "name": "isiewu txtr RL",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
             }
         }
     },
@@ -495,6 +510,12 @@
                 "name": "3DModel",
                 "file": "textures\\abaccc111.glb"
             }
+        },
+        "17": {
+            "link": {
+                "name": "3DModel.002",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
+            }
         }
     },
     "morphTargets": {},
@@ -578,6 +599,12 @@
             "link": {
                 "name": "wtrice.JPG",
                 "file": "static\\images\\wtrice.JPG"
+            }
+        },
+        "15": {
+            "link": {
+                "name": "texture_0",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
             }
         }
     },
@@ -828,6 +855,12 @@
                 "name": "3DModel",
                 "file": "textures\\abaccc111.glb"
             }
+        },
+        "28": {
+            "link": {
+                "name": "3DModel.002",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
+            }
         }
     },
     "objects": {
@@ -928,7 +961,7 @@
                         "apiBase": "https://api.abincii.com/api",
                         "displayRoot": "7",
                         "modelScale": 5.0,
-                        "fallbackImageUrl": "/textures/IMAGEnotfound.jpg"
+                        "fallbackImageUrl": "/IMAGEnotfound.jpg"
                     }
                 }
             ]
@@ -965,8 +998,8 @@
             ],
             "translation": [
                 0.0,
-                0.3775061,
-                -0.0598919
+                0.6338051,
+                0.0244699
             ],
             "rotation": [
                 0.0,
@@ -983,27 +1016,56 @@
         "20": {
             "name": "Light.000",
             "translation": [
-                0.0,
-                0.33831,
-                -0.402615
+                2.9802322387695313e-8,
+                0.1181135,
+                -0.6145793
             ],
             "rotation": [
-                0.0,
-                0.0,
-                0.0,
-                1.0
+                -0.7174844,
+                0.140512,
+                0.088095,
+                0.6765437
             ],
             "scaling": [
-                1.0,
-                1.0,
-                1.0
+                0.9999961,
+                0.9999961,
+                0.9999951
             ],
             "components": [
                 {
                     "type": "light",
                     "light": {
                         "type": "sun"
-                    }
+                    },
+                    "active": true
+                }
+            ]
+        },
+        "21": {
+            "name": "Light.000",
+            "translation": [
+                4.6566128730773926e-8,
+                0.156228,
+                0.374992
+            ],
+            "rotation": [
+                0.6817036,
+                -0.1335051,
+                -0.0837014,
+                0.7144582
+            ],
+            "scaling": [
+                0.9999979,
+                1.0000009,
+                1.0000007
+            ],
+            "components": [
+                {
+                    "type": "light",
+                    "light": {
+                        "type": "sun"
+                    },
+                    "active": true
                 }
             ]
         }

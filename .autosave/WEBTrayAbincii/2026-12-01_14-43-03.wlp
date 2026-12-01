@@ -40,7 +40,11 @@
             "sky": {
                 "enabled": true,
                 "material": "3"
-            }
+            },
+            "textureAtlasSize": [
+                8192,
+                8192
+            ]
         },
         "runtime": {
             "loadUncompressedImagesAsBitmap": false,
@@ -188,6 +192,10 @@
         "28": {
             "fileName": "textures/abaccc111.glb",
             "importerName": ""
+        },
+        "29": {
+            "fileName": "textures/676a7db610f9756f330579a5.glb",
+            "importerName": ""
         }
     },
     "images": {
@@ -255,6 +263,12 @@
             "link": {
                 "name": "wtrice.JPG",
                 "file": "static\\images\\wtrice.JPG"
+            }
+        },
+        "12": {
+            "link": {
+                "name": "isiewu txtr RL",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
             }
         }
     },
@@ -496,6 +510,12 @@
                 "name": "3DModel",
                 "file": "textures\\abaccc111.glb"
             }
+        },
+        "17": {
+            "link": {
+                "name": "3DModel.002",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
+            }
         }
     },
     "morphTargets": {},
@@ -579,6 +599,12 @@
             "link": {
                 "name": "wtrice.JPG",
                 "file": "static\\images\\wtrice.JPG"
+            }
+        },
+        "15": {
+            "link": {
+                "name": "texture_0",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
             }
         }
     },
@@ -829,6 +855,12 @@
                 "name": "3DModel",
                 "file": "textures\\abaccc111.glb"
             }
+        },
+        "28": {
+            "link": {
+                "name": "3DModel.002",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
+            }
         }
     },
     "objects": {
@@ -929,7 +961,7 @@
                         "apiBase": "https://api.abincii.com/api",
                         "displayRoot": "7",
                         "modelScale": 5.0,
-                        "fallbackImageUrl": "IMAGEnotfound.jpg"
+                        "fallbackImageUrl": "/IMAGEnotfound.jpg"
                     }
                 }
             ]
@@ -966,8 +998,8 @@
             ],
             "translation": [
                 0.0,
-                0.4468508,
-                -0.0598919
+                1.0871839,
+                0.0244699
             ],
             "rotation": [
                 0.0,
@@ -984,54 +1016,56 @@
         "20": {
             "name": "Light.000",
             "translation": [
-                2.9802322387695313e-8,
-                0.1181137,
-                -0.6145795
+                1.4901161193847656e-8,
+                0.1181138,
+                -1.0233931
             ],
             "rotation": [
-                -0.7174846,
+                -0.7174841,
                 0.140512,
-                0.088095,
-                0.6765437
+                0.0880948,
+                0.6765441
             ],
             "scaling": [
                 0.9999961,
-                0.9999961,
-                0.9999952
+                0.9999948,
+                0.9999935
             ],
             "components": [
                 {
                     "type": "light",
                     "light": {
                         "type": "sun"
-                    }
+                    },
+                    "active": true
                 }
             ]
         },
         "21": {
             "name": "Light.000",
             "translation": [
-                4.6566128730773926e-8,
-                0.1562282,
-                0.374992
+                4.842877388000488e-8,
+                0.1562274,
+                0.9027734
             ],
             "rotation": [
                 0.6817036,
                 -0.1335052,
                 -0.0837014,
-                0.7144582
+                0.7144581
             ],
             "scaling": [
-                0.9999979,
-                1.000001,
-                1.0000007
+                0.9999976,
+                1.0000007,
+                1.0000004
             ],
             "components": [
                 {
                     "type": "light",
                     "light": {
                         "type": "sun"
-                    }
+                    },
+                    "active": true
                 }
             ]
         }

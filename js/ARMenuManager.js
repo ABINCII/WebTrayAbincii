@@ -360,7 +360,7 @@ export class ARMenuManager extends Component {
             );
 
             this.dispatchModelReady(product, false);
-            this.startRestaurantPreload();
+            //this.startRestaurantPreload();
             return;
         }
 
@@ -405,7 +405,7 @@ export class ARMenuManager extends Component {
             }
         }
 
-        this.startRestaurantPreload();
+        //this.startRestaurantPreload();
     }
 
     /* GLTF PREFAB CACHE */

@@ -40,7 +40,11 @@
             "sky": {
                 "enabled": true,
                 "material": "3"
-            }
+            },
+            "textureAtlasSize": [
+                8192,
+                8192
+            ]
         },
         "runtime": {
             "loadUncompressedImagesAsBitmap": false,
@@ -188,6 +192,10 @@
         "28": {
             "fileName": "textures/abaccc111.glb",
             "importerName": ""
+        },
+        "29": {
+            "fileName": "textures/676a7db610f9756f330579a5.glb",
+            "importerName": ""
         }
     },
     "images": {
@@ -255,6 +263,12 @@
             "link": {
                 "name": "wtrice.JPG",
                 "file": "static\\images\\wtrice.JPG"
+            }
+        },
+        "12": {
+            "link": {
+                "name": "isiewu txtr RL",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
             }
         }
     },
@@ -496,6 +510,12 @@
                 "name": "3DModel",
                 "file": "textures\\abaccc111.glb"
             }
+        },
+        "17": {
+            "link": {
+                "name": "3DModel.002",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
+            }
         }
     },
     "morphTargets": {},
@@ -579,6 +599,12 @@
             "link": {
                 "name": "wtrice.JPG",
                 "file": "static\\images\\wtrice.JPG"
+            }
+        },
+        "15": {
+            "link": {
+                "name": "texture_0",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
             }
         }
     },
@@ -829,6 +855,12 @@
                 "name": "3DModel",
                 "file": "textures\\abaccc111.glb"
             }
+        },
+        "28": {
+            "link": {
+                "name": "3DModel.002",
+                "file": "textures\\676a7db610f9756f330579a5.glb"
+            }
         }
     },
     "objects": {
@@ -929,7 +961,7 @@
                         "apiBase": "https://api.abincii.com/api",
                         "displayRoot": "7",
                         "modelScale": 5.0,
-                        "fallbackImageUrl": "IMAGEnotfound.jpg"
+                        "fallbackImageUrl": "/IMAGEnotfound.jpg"
                     }
                 }
             ]
@@ -960,14 +992,15 @@
                 {
                     "type": "light",
                     "light": {
-                        "type": "sun"
+                        "type": "sun",
+                        "intensity": 5.0
                     }
                 }
             ],
             "translation": [
                 0.0,
-                0.4468508,
-                -0.0598918
+                2.5579466,
+                0.0244699
             ],
             "rotation": [
                 0.0,
@@ -984,54 +1017,56 @@
         "20": {
             "name": "Light.000",
             "translation": [
-                2.9802322387695313e-8,
-                0.1181136,
-                -0.6145794
+                -0.1399419,
+                0.118116,
+                -1.7096955
             ],
             "rotation": [
-                -0.7174845,
-                0.140512,
-                0.088095,
-                0.6765437
+                -0.717485,
+                0.1405124,
+                0.0880948,
+                0.6765432
             ],
             "scaling": [
                 0.9999961,
-                0.9999961,
-                0.9999951
+                0.999995,
+                0.9999932
             ],
             "components": [
                 {
                     "type": "light",
                     "light": {
                         "type": "sun"
-                    }
+                    },
+                    "active": true
                 }
             ]
         },
         "21": {
             "name": "Light.000",
             "translation": [
-                4.6566128730773926e-8,
-                0.1562281,
-                0.374992
+                1.7881393432617188e-7,
+                0.1562255,
+                1.7521827
             ],
             "rotation": [
                 0.6817036,
-                -0.1335051,
+                -0.1335052,
                 -0.0837014,
                 0.7144582
             ],
             "scaling": [
-                0.9999979,
-                1.0000009,
-                1.0000007
+                0.9999976,
+                1.0000007,
+                1.0000004
             ],
             "components": [
                 {
                     "type": "light",
                     "light": {
                         "type": "sun"
-                    }
+                    },
+                    "active": true
                 }
             ]
         }
