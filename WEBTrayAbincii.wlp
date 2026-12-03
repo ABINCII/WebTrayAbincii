@@ -52,7 +52,7 @@
         },
         "gi": {
             "probeVolume": {
-                "enabled": false,
+                "enabled": true,
                 "scaling": [
                     0.0,
                     0.0,
@@ -987,20 +987,16 @@
             ]
         },
         "19": {
-            "name": "Light.000",
+            "name": "Light",
             "components": [
                 {
-                    "type": "light",
-                    "light": {
-                        "type": "sun",
-                        "intensity": 5.0
-                    }
+                    "type": "light"
                 }
             ],
             "translation": [
                 0.0,
-                2.5579466,
-                0.0244699
+                0.5213621,
+                0.5409588
             ],
             "rotation": [
                 0.0,
@@ -1012,62 +1008,6 @@
                 1.0,
                 1.0,
                 1.0
-            ]
-        },
-        "20": {
-            "name": "Light.000",
-            "translation": [
-                -0.1399419,
-                0.118116,
-                -1.7096955
-            ],
-            "rotation": [
-                -0.717485,
-                0.1405124,
-                0.0880948,
-                0.6765432
-            ],
-            "scaling": [
-                0.9999961,
-                0.999995,
-                0.9999932
-            ],
-            "components": [
-                {
-                    "type": "light",
-                    "light": {
-                        "type": "sun"
-                    },
-                    "active": true
-                }
-            ]
-        },
-        "21": {
-            "name": "Light.000",
-            "translation": [
-                1.7881393432617188e-7,
-                0.1562255,
-                1.7521827
-            ],
-            "rotation": [
-                0.6817036,
-                -0.1335052,
-                -0.0837014,
-                0.7144582
-            ],
-            "scaling": [
-                0.9999976,
-                1.0000007,
-                1.0000004
-            ],
-            "components": [
-                {
-                    "type": "light",
-                    "light": {
-                        "type": "sun"
-                    },
-                    "active": true
-                }
             ]
         }
     },
