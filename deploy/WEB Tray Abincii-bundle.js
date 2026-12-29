@@ -67259,6 +67259,11 @@ var ARMenuManager = class extends Component3 {
     this.displayRootPose = null;
     this.targetPollTimer = null;
     this.targetScale = new Float32Array(3);
+    this.cameraPaused = false;
+    this.failedModelId = null;
+    this.frameBusy = false;
+    this.idleSince = 0;
+    this.hookedController = null;
     this.zoomSettings = {
       0.5: { scale: 0.5, fov: 85 },
       1: { scale: 1, fov: 60 },
@@ -67329,6 +67334,7 @@ var ARMenuManager = class extends Component3 {
     return scale7.some((value) => Math.abs(value) > 1e-6);
   }
   pollTargets() {
+    this.syncCameraState();
     if (!this.trackingTargets.length) {
       this.trackingTargets = this.engine.scene.getComponents(
         "image-tracking-target"
@@ -67361,6 +67367,81 @@ var ARMenuManager = class extends Component3 {
   hideDisplayRoot() {
     this.displayRoot.setScalingLocal([0, 0, 0]);
     this.displayVisible = false;
+  }
+  /* CAMERA PAUSE */
+  shouldPauseCamera() {
+    const product = this.currentProduct;
+    if (!product)
+      return false;
+    const id = this.getModelId(product);
+    return !id || id === this.failedModelId;
+  }
+  // Records when MindAR is part-way through a frame, so that a second
+  // processing loop is never started on top of one still running.
+  hookController(controller) {
+    if (this.hookedController === controller)
+      return;
+    this.hookedController = controller;
+    const loader = controller.inputLoader;
+    const loadInput = loader.loadInput.bind(loader);
+    const onUpdate = controller.onUpdate;
+    loader.loadInput = (input) => {
+      this.frameBusy = true;
+      return loadInput(input);
+    };
+    controller.onUpdate = (data) => {
+      if (data.type === "processDone") {
+        this.frameBusy = false;
+        this.idleSince = performance.now();
+      }
+      if (onUpdate)
+        onUpdate(data);
+    };
+  }
+  syncCameraState() {
+    const pause = this.shouldPauseCamera();
+    this.showCameraCover(pause);
+    const tracking = this.trackingTargets[0]?.arCamera.getComponent("image-tracking");
+    if (!tracking?.controller)
+      return;
+    this.hookController(tracking.controller);
+    if (pause && !this.cameraPaused) {
+      tracking.controller.stopProcessVideo();
+      this.setVideoEnabled(tracking.video, false);
+      this.cameraPaused = true;
+      this.idleSince = performance.now();
+    } else if (!pause && this.cameraPaused) {
+      if (this.frameBusy || performance.now() - this.idleSince < 100) {
+        return;
+      }
+      this.setVideoEnabled(tracking.video, true);
+      tracking.controller.processVideo(tracking.input);
+      this.cameraPaused = false;
+    }
+    if (this.cameraPaused)
+      this.clearTargets();
+  }
+  // No "lost" event arrives while paused, so hide the targets here.
+  clearTargets() {
+    for (const target of this.trackingTargets) {
+      if (this.isTargetVisible(target))
+        target.onTrackingLost();
+    }
+  }
+  setVideoEnabled(video, enabled) {
+    for (const track of video.srcObject.getVideoTracks()) {
+      track.enabled = enabled;
+    }
+    if (enabled) {
+      video.play().catch((error) => console.warn(error));
+    } else {
+      video.pause();
+    }
+  }
+  showCameraCover(visible) {
+    const cover = document.getElementById("camera-cover");
+    if (cover)
+      cover.style.display = visible ? "block" : "none";
   }
   /* MENU API */
   async fetchMenu(restaurantId) {
@@ -67552,6 +67633,7 @@ var ARMenuManager = class extends Component3 {
     this.currentProduct = this.filteredProducts[index];
     const product = this.currentProduct;
     const requestId = ++this.modelRequestId;
+    this.failedModelId = null;
     this.hideActiveModel();
     this.showImageFallback(product.img);
     this.updateUI();
@@ -67582,6 +67664,7 @@ var ARMenuManager = class extends Component3 {
     } catch (error) {
       console.error("Failed to display GLB:", modelId, error);
       if (requestId === this.modelRequestId) {
+        this.failedModelId = modelId;
         this.showImageFallback(product.img);
         this.setStatus(
           product.img ? "Showing product image." : "Showing placeholder image."
@@ -67926,6 +68009,11 @@ var ARMenuManager = class extends Component3 {
   createUI() {
     document.getElementById("model-ui-root")?.remove();
     document.getElementById("product-image-container")?.remove();
+    document.getElementById("camera-cover")?.remove();
+    const cover = document.createElement("div");
+    cover.id = "camera-cover";
+    cover.style.cssText = "position:fixed;inset:0;z-index:9997;display:none;background:#c2c1c0;pointer-events:none;";
+    document.body.appendChild(cover);
     const imageContainer = document.createElement("div");
     imageContainer.id = "product-image-container";
     imageContainer.style.cssText = "position:fixed;top:4%;left:50%;transform:translateX(-50%);z-index:9998;display:none;width:96vw;max-width:900px;height:58vh;max-height:650px;border-radius:20px;overflow:hidden;background:rgba(0,0,0,.35);pointer-events:none;";
@@ -67937,7 +68025,9 @@ var ARMenuManager = class extends Component3 {
     document.body.appendChild(imageContainer);
     const root = document.createElement("div");
     root.id = "model-ui-root";
-    root.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9999;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:8px;padding-bottom:max(12px,env(safe-area-inset-bottom));font-family:system-ui,sans-serif;box-sizing:border-box;";
+    root.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9999;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:8px;padding-bottom:max(12px,env(safe-area-inset-bottom));font-family:system-ui,sans-serif;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;";
+    root.addEventListener("contextmenu", (e) => e.preventDefault());
+    root.addEventListener("selectstart", (e) => e.preventDefault());
     const filterPanel = document.createElement("div");
     filterPanel.style.cssText = "pointer-events:auto;width:100%;max-width:700px;margin-bottom:6px;display:flex;gap:6px;overflow-x:auto;align-items:center;";
     const typeButtons = document.createElement("div");
@@ -68037,6 +68127,12 @@ var ARMenuManager = class extends Component3 {
       "lostpointercapture",
       () => this.stopRotation()
     );
+    rotateButton.style.touchAction = "none";
+    rotateButton.addEventListener(
+      "touchstart",
+      (event) => event.preventDefault(),
+      { passive: false }
+    );
     controls.appendChild(rotateButton);
     controls.appendChild(
       makeButton("Zoom \u2212", () => this.setZoom(0.5), "zoom-btn")
@@ -68065,7 +68161,7 @@ __publicField(ARMenuManager, "Properties", {
   ),
   fallbackImageUrl: Property2.string("/IMAGEnotfound.jpg"),
   displayRoot: Property2.object(),
-  modelScale: Property2.float(0.3),
+  modelScale: Property2.float(4),
   rotateSpeed: Property2.float(90),
   modelRotationXDegrees: Property2.float(90)
 });

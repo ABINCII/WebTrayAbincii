@@ -11,7 +11,7 @@ export class ARMenuManager extends Component {
         ),
         fallbackImageUrl: Property.string('/IMAGEnotfound.jpg'),
         displayRoot: Property.object(),
-        modelScale: Property.float(0.3),
+        modelScale: Property.float(4),
         rotateSpeed: Property.float(90.0),
         modelRotationXDegrees: Property.float(90.0),
     };
@@ -45,6 +45,21 @@ export class ARMenuManager extends Component {
         this.swipeStart = null;
         this.swipeListenersInstalled = false;
 
+        // Logo tracking: which target currently carries displayRoot.
+        this.trackingTargets = [];
+        this.currentTarget = null;
+        this.displayVisible = false;
+        this.displayRootPose = null;
+        this.targetPollTimer = null;
+        this.targetScale = new Float32Array(3);
+
+        // Camera pause for products without a 3D model.
+        this.cameraPaused = false;
+        this.failedModelId = null;
+        this.frameBusy = false;
+        this.idleSince = 0;
+        this.hookedController = null;
+
         this.zoomSettings = {
             0.5: { scale: 0.5, fov: 85 },
             1.0: { scale: 1.0, fov: 60 },
@@ -53,6 +68,9 @@ export class ARMenuManager extends Component {
     }
 
     async start() {
+        // Runs before any await, so tracking does not wait for the menu.
+        this.startTargetPolling();
+
         this.createUI();
         window.arMenu = this;
 
@@ -83,6 +101,200 @@ export class ARMenuManager extends Component {
         } else {
             this.setStatus('No meals found. Select Drinks to view drinks.');
         }
+    }
+
+    /* LOGO TRACKING */
+
+    onActivate() {
+        this.startTargetPolling();
+    }
+
+    onDeactivate() {
+        this.stopTargetPolling();
+    }
+
+    onDestroy() {
+        this.stopTargetPolling();
+    }
+
+    startTargetPolling() {
+        if (this.targetPollTimer !== null) return;
+
+        if (!this.displayRoot) {
+            console.error('ARMenuManager: displayRoot is not assigned.');
+            return;
+        }
+
+        // Remember the offset and scale set in the editor, only once.
+        if (!this.displayRootPose) {
+            this.displayRootPose = {
+                position: this.displayRoot.getPositionLocal(new Float32Array(3)),
+                rotation: this.displayRoot.getRotationLocal(new Float32Array(4)),
+                scaling: this.displayRoot.getScalingLocal(new Float32Array(3)),
+            };
+        }
+
+        // Stay hidden until a logo is detected.
+        this.hideDisplayRoot();
+
+        this.targetPollTimer = setInterval(() => this.pollTargets(), 50);
+    }
+
+    stopTargetPolling() {
+        if (this.targetPollTimer === null) return;
+
+        clearInterval(this.targetPollTimer);
+        this.targetPollTimer = null;
+    }
+
+    // MindAR sets a target's scale to zero while its logo is lost.
+    isTargetVisible(target) {
+        const scale = target.object.getScalingLocal(this.targetScale);
+
+        return scale.some(value => Math.abs(value) > 1e-6);
+    }
+
+    pollTargets() {
+        this.syncCameraState();
+
+        if (!this.trackingTargets.length) {
+            this.trackingTargets = this.engine.scene.getComponents(
+                'image-tracking-target'
+            );
+        }
+
+        // Keep the current logo while it is visible, to avoid jumping.
+        let detected = this.currentTarget;
+
+        if (!detected || !this.isTargetVisible(detected)) {
+            detected = this.trackingTargets.find(
+                target => this.isTargetVisible(target)
+            ) || null;
+        }
+
+        if (!detected) {
+            this.hideDisplayRoot();
+            return;
+        }
+
+        if (detected === this.currentTarget && this.displayVisible) return;
+
+        this.showDisplayRootOn(detected);
+    }
+
+    showDisplayRootOn(target) {
+        const root = this.displayRoot;
+        const pose = this.displayRootPose;
+
+        root.parent = target.object;
+        root.setPositionLocal(pose.position);
+        root.setRotationLocal(pose.rotation);
+        root.setScalingLocal(pose.scaling);
+
+        this.currentTarget = target;
+        this.displayVisible = true;
+    }
+
+    hideDisplayRoot() {
+        // Zero scale also hides GLBs that finish loading while no logo is seen.
+        this.displayRoot.setScalingLocal([0, 0, 0]);
+        this.displayVisible = false;
+    }
+
+    /* CAMERA PAUSE */
+
+    shouldPauseCamera() {
+        const product = this.currentProduct;
+
+        if (!product) return false;
+
+        const id = this.getModelId(product);
+
+        return !id || id === this.failedModelId;
+    }
+
+    // Records when MindAR is part-way through a frame, so that a second
+    // processing loop is never started on top of one still running.
+    hookController(controller) {
+        if (this.hookedController === controller) return;
+
+        this.hookedController = controller;
+
+        const loader = controller.inputLoader;
+        const loadInput = loader.loadInput.bind(loader);
+        const onUpdate = controller.onUpdate;
+
+        loader.loadInput = input => {
+            this.frameBusy = true;
+            return loadInput(input);
+        };
+
+        controller.onUpdate = data => {
+            if (data.type === 'processDone') {
+                this.frameBusy = false;
+                this.idleSince = performance.now();
+            }
+
+            if (onUpdate) onUpdate(data);
+        };
+    }
+
+    syncCameraState() {
+        const pause = this.shouldPauseCamera();
+
+        this.showCameraCover(pause);
+
+        // The camera and MindAR start later than the menu.
+        const tracking = this.trackingTargets[0]
+            ?.arCamera.getComponent('image-tracking');
+
+        if (!tracking?.controller) return;
+
+        this.hookController(tracking.controller);
+
+        if (pause && !this.cameraPaused) {
+            tracking.controller.stopProcessVideo();
+            this.setVideoEnabled(tracking.video, false);
+            this.cameraPaused = true;
+            this.idleSince = performance.now();
+        } else if (!pause && this.cameraPaused) {
+            // Wait until the old loop has had time to exit.
+            if (this.frameBusy || performance.now() - this.idleSince < 100) {
+                return;
+            }
+
+            this.setVideoEnabled(tracking.video, true);
+            tracking.controller.processVideo(tracking.input);
+            this.cameraPaused = false;
+        }
+
+        if (this.cameraPaused) this.clearTargets();
+    }
+
+    // No "lost" event arrives while paused, so hide the targets here.
+    clearTargets() {
+        for (const target of this.trackingTargets) {
+            // Only visible ones: calling this twice would lose their scale.
+            if (this.isTargetVisible(target)) target.onTrackingLost();
+        }
+    }
+
+    setVideoEnabled(video, enabled) {
+        for (const track of video.srcObject.getVideoTracks()) {
+            track.enabled = enabled;
+        }
+
+        if (enabled) {
+            video.play().catch(error => console.warn(error));
+        } else {
+            video.pause();
+        }
+    }
+
+    showCameraCover(visible) {
+        const cover = document.getElementById('camera-cover');
+
+        if (cover) cover.style.display = visible ? 'block' : 'none';
     }
 
     /* MENU API */
@@ -346,6 +558,8 @@ export class ARMenuManager extends Component {
         const product = this.currentProduct;
         const requestId = ++this.modelRequestId;
 
+        this.failedModelId = null;
+
         this.hideActiveModel();
         this.showImageFallback(product.img);
         this.updateUI();
@@ -393,6 +607,8 @@ export class ARMenuManager extends Component {
             console.error('Failed to display GLB:', modelId, error);
 
             if (requestId === this.modelRequestId) {
+                this.failedModelId = modelId;
+
                 // Re-show the product image or custom placeholder.
                 this.showImageFallback(product.img);
                 this.setStatus(
@@ -844,6 +1060,18 @@ export class ARMenuManager extends Component {
         document.getElementById('model-ui-root')?.remove();
         document.getElementById('product-image-container')?.remove();
 
+        // Grey layer that blocks the camera feed, under the menu UI.
+        document.getElementById('camera-cover')?.remove();
+
+        const cover = document.createElement('div');
+
+        cover.id = 'camera-cover';
+        cover.style.cssText =
+            'position:fixed;inset:0;z-index:9997;display:none;' +
+            'background:#c2c1c0;pointer-events:none;';
+
+        document.body.appendChild(cover);
+
         // Large fallback image, positioned above the bottom controls.
         const imageContainer = document.createElement('div');
 
@@ -881,7 +1109,13 @@ export class ARMenuManager extends Component {
             'display:flex;flex-direction:column;' +
             'align-items:center;padding:8px;' +
             'padding-bottom:max(12px,env(safe-area-inset-bottom));' +
-            'font-family:system-ui,sans-serif;box-sizing:border-box;';
+            'font-family:system-ui,sans-serif;box-sizing:border-box;' +
+            'user-select:none;-webkit-user-select:none;' +
+            '-webkit-touch-callout:none;';
+
+        // Stop long presses opening the copy/share menu.
+        root.addEventListener('contextmenu', e => e.preventDefault());
+        root.addEventListener('selectstart', e => e.preventDefault());
 
         const filterPanel = document.createElement('div');
 
@@ -1071,6 +1305,14 @@ export class ARMenuManager extends Component {
         rotateButton.addEventListener(
             'lostpointercapture',
             () => this.stopRotation()
+        );
+
+        rotateButton.style.touchAction = 'none';
+
+        rotateButton.addEventListener(
+            'touchstart',
+            event => event.preventDefault(),
+            { passive: false }
         );
 
         controls.appendChild(rotateButton);
