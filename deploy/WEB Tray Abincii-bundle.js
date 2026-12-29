@@ -67253,6 +67253,12 @@ var ARMenuManager = class extends Component3 {
     this.currentScaleFactor = 1;
     this.swipeStart = null;
     this.swipeListenersInstalled = false;
+    this.trackingTargets = [];
+    this.currentTarget = null;
+    this.displayVisible = false;
+    this.displayRootPose = null;
+    this.targetPollTimer = null;
+    this.targetScale = new Float32Array(3);
     this.zoomSettings = {
       0.5: { scale: 0.5, fov: 85 },
       1: { scale: 1, fov: 60 },
@@ -67260,6 +67266,7 @@ var ARMenuManager = class extends Component3 {
     };
   }
   async start() {
+    this.startTargetPolling();
     this.createUI();
     window.arMenu = this;
     const params = new URLSearchParams(window.location.search);
@@ -67282,6 +67289,78 @@ var ARMenuManager = class extends Component3 {
     } else {
       this.setStatus("No meals found. Select Drinks to view drinks.");
     }
+  }
+  /* LOGO TRACKING */
+  onActivate() {
+    this.startTargetPolling();
+  }
+  onDeactivate() {
+    this.stopTargetPolling();
+  }
+  onDestroy() {
+    this.stopTargetPolling();
+  }
+  startTargetPolling() {
+    if (this.targetPollTimer !== null)
+      return;
+    if (!this.displayRoot) {
+      console.error("ARMenuManager: displayRoot is not assigned.");
+      return;
+    }
+    if (!this.displayRootPose) {
+      this.displayRootPose = {
+        position: this.displayRoot.getPositionLocal(new Float32Array(3)),
+        rotation: this.displayRoot.getRotationLocal(new Float32Array(4)),
+        scaling: this.displayRoot.getScalingLocal(new Float32Array(3))
+      };
+    }
+    this.hideDisplayRoot();
+    this.targetPollTimer = setInterval(() => this.pollTargets(), 50);
+  }
+  stopTargetPolling() {
+    if (this.targetPollTimer === null)
+      return;
+    clearInterval(this.targetPollTimer);
+    this.targetPollTimer = null;
+  }
+  // MindAR sets a target's scale to zero while its logo is lost.
+  isTargetVisible(target) {
+    const scale7 = target.object.getScalingLocal(this.targetScale);
+    return scale7.some((value) => Math.abs(value) > 1e-6);
+  }
+  pollTargets() {
+    if (!this.trackingTargets.length) {
+      this.trackingTargets = this.engine.scene.getComponents(
+        "image-tracking-target"
+      );
+    }
+    let detected = this.currentTarget;
+    if (!detected || !this.isTargetVisible(detected)) {
+      detected = this.trackingTargets.find(
+        (target) => this.isTargetVisible(target)
+      ) || null;
+    }
+    if (!detected) {
+      this.hideDisplayRoot();
+      return;
+    }
+    if (detected === this.currentTarget && this.displayVisible)
+      return;
+    this.showDisplayRootOn(detected);
+  }
+  showDisplayRootOn(target) {
+    const root = this.displayRoot;
+    const pose = this.displayRootPose;
+    root.parent = target.object;
+    root.setPositionLocal(pose.position);
+    root.setRotationLocal(pose.rotation);
+    root.setScalingLocal(pose.scaling);
+    this.currentTarget = target;
+    this.displayVisible = true;
+  }
+  hideDisplayRoot() {
+    this.displayRoot.setScalingLocal([0, 0, 0]);
+    this.displayVisible = false;
   }
   /* MENU API */
   async fetchMenu(restaurantId) {
