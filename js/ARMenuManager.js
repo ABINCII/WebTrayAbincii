@@ -903,6 +903,62 @@ export class ARMenuManager extends Component {
         if (container) container.style.display = 'none';
     }
 
+    /* PINCH ZOOM */
+
+    // Magnifies the whole canvas, so the camera feed and model stay aligned.
+    setupPinchZoom(isUI) {
+        const canvas = this.engine.canvas;
+        let zoom = 1;
+        let startDistance = 0;
+        let startZoom = 1;
+
+        canvas.style.touchAction = 'none';
+        canvas.style.transformOrigin = '50% 50%';
+        document.body.style.overflow = 'hidden';
+
+        const distance = touches => Math.hypot(
+            touches[0].clientX - touches[1].clientX,
+            touches[0].clientY - touches[1].clientY
+        );
+
+        window.addEventListener('touchstart', event => {
+            const touches = Array.from(event.touches);
+
+            if (touches.length !== 2) return;
+            if (touches.some(touch => isUI(touch.target))) return;
+
+            event.preventDefault();
+            startDistance = distance(touches);
+            startZoom = zoom;
+        }, { passive: false });
+
+        window.addEventListener('touchmove', event => {
+            if (!startDistance || event.touches.length !== 2) return;
+
+            // Stops the browser zooming the whole page.
+            event.preventDefault();
+
+            const ratio = distance(event.touches) / startDistance;
+
+            zoom = Math.min(3, Math.max(1, startZoom * ratio));
+            canvas.style.transform = `scale(${zoom})`;
+        }, { passive: false });
+
+        const endPinch = event => {
+            if (event.touches.length < 2) startDistance = 0;
+        };
+
+        window.addEventListener('touchend', endPinch);
+        window.addEventListener('touchcancel', endPinch);
+
+        // iOS Safari has its own page-zoom gesture.
+        window.addEventListener(
+            'gesturestart',
+            event => event.preventDefault(),
+            { passive: false }
+        );
+    }
+
     /* SWIPE NAVIGATION */
 
     setupSwipeNavigation() {
@@ -919,7 +975,15 @@ export class ARMenuManager extends Component {
             );
         };
 
+        this.setupPinchZoom(isUI);
+
         window.addEventListener('pointerdown', event => {
+            // A second finger means a pinch, not a swipe.
+            if (!event.isPrimary) {
+                this.swipeStart = null;
+                return;
+            }
+
             if (event.pointerType === 'mouse' && event.button !== 0) {
                 this.swipeStart = null;
                 return;
@@ -1318,19 +1382,19 @@ export class ARMenuManager extends Component {
         controls.appendChild(rotateButton);
 
         controls.appendChild(
-            makeButton('Zoom −', () => this.setZoom(0.5), 'zoom-btn')
+            makeButton('Scale −', () => this.setZoom(0.5), 'zoom-btn')
         );
 
         controls.lastChild.id = 'zoom-x05';
 
         controls.appendChild(
-            makeButton('Zoom 1×', () => this.setZoom(1.0), 'zoom-btn')
+            makeButton('Scale 1×', () => this.setZoom(1.0), 'zoom-btn')
         );
 
         controls.lastChild.id = 'zoom-x1';
 
         controls.appendChild(
-            makeButton('Zoom +', () => this.setZoom(2.0), 'zoom-btn')
+            makeButton('Scale +', () => this.setZoom(2.0), 'zoom-btn')
         );
 
         controls.lastChild.id = 'zoom-x2';

@@ -67886,6 +67886,50 @@ var ARMenuManager = class extends Component3 {
     if (container)
       container.style.display = "none";
   }
+  /* PINCH ZOOM */
+  // Magnifies the whole canvas, so the camera feed and model stay aligned.
+  setupPinchZoom(isUI) {
+    const canvas = this.engine.canvas;
+    let zoom = 1;
+    let startDistance = 0;
+    let startZoom = 1;
+    canvas.style.touchAction = "none";
+    canvas.style.transformOrigin = "50% 50%";
+    document.body.style.overflow = "hidden";
+    const distance2 = (touches) => Math.hypot(
+      touches[0].clientX - touches[1].clientX,
+      touches[0].clientY - touches[1].clientY
+    );
+    window.addEventListener("touchstart", (event) => {
+      const touches = Array.from(event.touches);
+      if (touches.length !== 2)
+        return;
+      if (touches.some((touch) => isUI(touch.target)))
+        return;
+      event.preventDefault();
+      startDistance = distance2(touches);
+      startZoom = zoom;
+    }, { passive: false });
+    window.addEventListener("touchmove", (event) => {
+      if (!startDistance || event.touches.length !== 2)
+        return;
+      event.preventDefault();
+      const ratio = distance2(event.touches) / startDistance;
+      zoom = Math.min(3, Math.max(1, startZoom * ratio));
+      canvas.style.transform = `scale(${zoom})`;
+    }, { passive: false });
+    const endPinch = (event) => {
+      if (event.touches.length < 2)
+        startDistance = 0;
+    };
+    window.addEventListener("touchend", endPinch);
+    window.addEventListener("touchcancel", endPinch);
+    window.addEventListener(
+      "gesturestart",
+      (event) => event.preventDefault(),
+      { passive: false }
+    );
+  }
   /* SWIPE NAVIGATION */
   setupSwipeNavigation() {
     if (this.swipeListenersInstalled)
@@ -67899,7 +67943,12 @@ var ARMenuManager = class extends Component3 {
         )
       );
     };
+    this.setupPinchZoom(isUI);
     window.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary) {
+        this.swipeStart = null;
+        return;
+      }
       if (event.pointerType === "mouse" && event.button !== 0) {
         this.swipeStart = null;
         return;
@@ -68135,15 +68184,15 @@ var ARMenuManager = class extends Component3 {
     );
     controls.appendChild(rotateButton);
     controls.appendChild(
-      makeButton("Zoom \u2212", () => this.setZoom(0.5), "zoom-btn")
+      makeButton("Scale \u2212", () => this.setZoom(0.5), "zoom-btn")
     );
     controls.lastChild.id = "zoom-x05";
     controls.appendChild(
-      makeButton("Zoom 1\xD7", () => this.setZoom(1), "zoom-btn")
+      makeButton("Scale 1\xD7", () => this.setZoom(1), "zoom-btn")
     );
     controls.lastChild.id = "zoom-x1";
     controls.appendChild(
-      makeButton("Zoom +", () => this.setZoom(2), "zoom-btn")
+      makeButton("Scale +", () => this.setZoom(2), "zoom-btn")
     );
     controls.lastChild.id = "zoom-x2";
     root.appendChild(controls);
